@@ -70,8 +70,8 @@ export function LiveMap({
     <div className="relative h-full min-h-[380px] w-full overflow-hidden rounded-[10px] border border-[#DFE5EA] bg-white">
       <MapContainer center={[centerLat, centerLng]} zoom={10} className="h-full w-full" scrollWheelZoom>
         <TileLayer
-          attribution="&copy; OpenStreetMap &copy; CARTO"
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {selectedIncident && <RecenterMap lat={selectedIncident.lat} lng={selectedIncident.lng} />}
 
