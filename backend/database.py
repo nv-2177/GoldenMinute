@@ -33,7 +33,7 @@ def init_db() -> None:
     CREATE TABLE IF NOT EXISTS hospitals (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
-        trauma_level INTEGER NOT NULL,
+        trauma_level TEXT NOT NULL,
         lat REAL NOT NULL,
         lng REAL NOT NULL,
         available_beds INTEGER NOT NULL,
@@ -48,6 +48,7 @@ def init_db() -> None:
     cur.execute("""
     CREATE TABLE IF NOT EXISTS incidents (
         id TEXT PRIMARY KEY,
+        device_id TEXT NOT NULL DEFAULT 'DEV-000',
         location_name TEXT NOT NULL,
         highway_km TEXT NOT NULL,
         lat REAL NOT NULL,
@@ -67,9 +68,12 @@ def init_db() -> None:
         assigned_ambulance_id TEXT,
         assigned_hospital_id TEXT,
         hospital_breakdown TEXT,
+        selection_reason TEXT,
         escalation_note TEXT,
+        event_log TEXT NOT NULL DEFAULT '[]',
         created_at TEXT NOT NULL,
         dispatched_at TEXT,
+        accepted_at TEXT,
         arrived_at TEXT,
         eta_minutes REAL
     )
