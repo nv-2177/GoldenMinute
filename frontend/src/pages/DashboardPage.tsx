@@ -40,6 +40,7 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(Date.now());
+  const [demoMode, setDemoMode] = useState(false);
 
   const fetchAll = useCallback(async () => {
     try {
@@ -144,12 +145,42 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setDemoMode(!demoMode)}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              demoMode
+                ? 'border-[#3E7C78] bg-[#3E7C78] text-white'
+                : 'border-[#E7E2DA] bg-white text-[#2B3340] hover:bg-[#FAF8F5]'
+            }`}
+          >
+            {demoMode ? 'Demo Mode: ON' : 'Demo Mode'}
+          </button>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E2DA] bg-[#DCEBE0] px-3 py-1 text-xs font-medium text-[#244E3D]">
             <span className="h-2 w-2 rounded-full bg-[#3E7C78]" />
             {incidents.length} Active Incidents
           </span>
         </div>
       </div>
+
+      {demoMode && selected && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#C6DEC9] bg-[#DCEBE0] p-4 text-[#2B3340]">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#244E3D]">
+              Demo Recording Guide
+            </p>
+            <p className="mt-0.5 text-sm">
+              1. Trigger crash in Phone Demo → 2. Show Data/SMS badge &amp; trauma gate reason → 3. Click Accept Dispatch.
+            </p>
+          </div>
+          <div className="text-right">
+            <span className="text-xs text-[#244E3D]">Elapsed Since Impact</span>
+            <p className="font-display text-3xl font-bold text-[#2B3340]">
+              {formatElapsed(selected.created_at, nowMs)}
+            </p>
+          </div>
+        </div>
+      )}
 
       {incidents.length === 0 ? (
         <div className="rounded-xl border border-[#E7E2DA] bg-white p-10 text-center shadow-card">
@@ -344,12 +375,12 @@ export function DashboardPage() {
                   </div>
                 )}
 
-                {/* Assigned Ambulance & Hospital */}
+                {/* Assigned Ambulance (Driver View) & Hospital (Pre-Alert Panel) */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-[#E7E2DA] bg-white p-3.5 shadow-card">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2B3340]">
                       <AmbulanceIcon className="h-4 w-4 text-[#2B5B84]" />
-                      Ambulance
+                      Driver View
                     </div>
                     <p className="mt-1.5 text-xs font-medium text-[#2B3340]">
                       {assignedAmb ? assignedAmb.call_sign : 'Assigning...'}
@@ -357,18 +388,43 @@ export function DashboardPage() {
                     <p className="text-[11px] text-[#5B6575]">
                       {assignedAmb ? `${assignedAmb.driver_name} (${assignedAmb.vehicle_type})` : ''}
                     </p>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {selected.status === 'Ambulance assigned' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.acceptIncident(selected.id);
+                            fetchAll();
+                          }}
+                          className="rounded-md bg-[#3E7C78] px-2 py-1 text-[11px] font-medium text-white"
+                        >
+                          Accept Dispatch
+                        </button>
+                      )}
+                      <a
+                        href={`https://www.openstreetmap.org/directions?from=${assignedAmb?.lat ?? 12.91},${assignedAmb?.lng ?? 79.13}&to=${selected.lat},${selected.lng}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-md border border-[#E7E2DA] bg-[#FAF8F5] px-2 py-1 text-[11px] font-medium text-[#2B3340]"
+                      >
+                        Navigate
+                      </a>
+                    </div>
                   </div>
                   <div className="rounded-xl border border-[#E7E2DA] bg-white p-3.5 shadow-card">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2B3340]">
                       <Building2 className="h-4 w-4 text-[#3E7C78]" />
-                      Hospital
+                      Hospital Pre-Alert
                     </div>
                     <p className="mt-1.5 text-xs font-medium text-[#2B3340] line-clamp-1">
                       {assignedHosp ? assignedHosp.name : 'Scoring...'}
                     </p>
                     <p className="text-[11px] text-[#5B6575]">
-                      {assignedHosp ? `Level ${assignedHosp.trauma_level} Trauma` : ''}
+                      {assignedHosp ? `Level ${assignedHosp.trauma_level} • ${assignedHosp.available_beds} beds` : ''}
                     </p>
+                    <span className="mt-2 inline-block rounded bg-[#DCEBE0] px-2 py-0.5 text-[10px] font-medium text-[#244E3D]">
+                      Trauma Team Notified
+                    </span>
                   </div>
                 </div>
 
@@ -377,6 +433,11 @@ export function DashboardPage() {
                   <h3 className="text-xs font-semibold text-[#2B3340]">
                     Why this hospital?
                   </h3>
+                  {selected.selection_reason && (
+                    <p className="mt-1.5 rounded-lg bg-[#FAF8F5] p-2 text-[11px] text-[#2B3340]">
+                      {selected.selection_reason}
+                    </p>
+                  )}
                   <div className="mt-2.5 overflow-x-auto">
                     <table className="w-full text-left text-[11px]">
                       <thead>

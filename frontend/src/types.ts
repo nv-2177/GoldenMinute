@@ -40,7 +40,9 @@ export interface Incident {
   assigned_ambulance_id: string | null;
   assigned_hospital_id: string | null;
   hospital_breakdown: HospitalBreakdownItem[];
+  selection_reason?: string | null;
   escalation_note: string | null;
+  event_log?: { stage: string; timestamp: string; detail: string }[];
   created_at: string;
   dispatched_at: string | null;
   arrived_at: string | null;
@@ -63,7 +65,7 @@ export interface Ambulance {
 export interface Hospital {
   id: string;
   name: string;
-  trauma_level: number;
+  trauma_level: string;
   lat: number;
   lng: number;
   available_beds: number;

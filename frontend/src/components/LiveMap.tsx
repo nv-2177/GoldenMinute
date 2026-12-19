@@ -119,7 +119,7 @@ export function LiveMap({
           <Marker
             key={hosp.id}
             position={[hosp.lat, hosp.lng]}
-            icon={hosp.trauma_level === 1 ? hospitalL1Icon : hospitalL2Icon}
+            icon={hosp.trauma_level === 'I' ? hospitalL1Icon : hospitalL2Icon}
           >
             <Popup>
               <div className="text-xs text-[#2B3340]">

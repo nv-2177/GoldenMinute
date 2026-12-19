@@ -1,7 +1,7 @@
 import type { Ambulance, Hospital, Incident, SimulationResult } from './types';
 
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-export const WS_URL = API_BASE.replace(/^http/, 'ws') + '/ws';
+export const WS_URL = API_BASE.replace(/^http/, 'ws') + '/live';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -22,6 +22,10 @@ export const api = {
     request<Incident>(`/incidents/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, confirmed }),
+    }),
+  acceptIncident: (id: string) =>
+    request<Incident>(`/incidents/${id}/accept`, {
+      method: 'POST',
     }),
   sendAlert: (payload: {
     lat: number;
