@@ -3,8 +3,10 @@ import { Navbar } from './components/Navbar';
 import { AdminPage } from './pages/AdminPage';
 import { BystanderPage } from './pages/BystanderPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { ImpactPage } from './pages/ImpactPage';
 import { LandingPage } from './pages/LandingPage';
 import { PhoneDemoPage } from './pages/PhoneDemoPage';
+import { ReadinessPage } from './pages/ReadinessPage';
 import { SimulationPage } from './pages/SimulationPage';
 
 export function App() {
@@ -19,6 +21,8 @@ export function App() {
             <Route path="/phone" element={<PhoneDemoPage />} />
             <Route path="/bystander/:id" element={<BystanderPage />} />
             <Route path="/simulation" element={<SimulationPage />} />
+            <Route path="/impact" element={<ImpactPage />} />
+            <Route path="/readiness" element={<ReadinessPage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Routes>
         </main>

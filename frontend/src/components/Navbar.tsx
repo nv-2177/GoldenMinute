@@ -6,6 +6,8 @@ const navItems = [
   { label: 'Overview', to: '/' },
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'Simulation', to: '/simulation' },
+  { label: 'Impact', to: '/impact' },
+  { label: 'Pilot & Cost', to: '/readiness' },
   { label: 'Report a crash', to: '/phone' },
   { label: 'Admin', to: '/admin' },
 ];
