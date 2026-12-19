@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
   AlertTriangle,
   Ambulance as AmbulanceIcon,
   Building2,
   CheckCircle2,
   Clock,
   ExternalLink,
-  HeartPulse,
   MapPin,
   RefreshCw,
 } from 'lucide-react';
@@ -25,6 +25,9 @@ const STATUS_STEPS: IncidentStatus[] = [
   'Arrived',
 ];
 
+type DetailTab = 'overview' | 'scoring' | 'medical' | 'timeline';
+type MobileTab = 'list' | 'map' | 'detail';
+
 function formatElapsed(iso: string, nowMs: number): string {
   const diff = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000));
   const mins = Math.floor(diff / 60);
@@ -37,10 +40,12 @@ export function DashboardPage() {
   const [ambulances, setAmbulances] = useState<Ambulance[]>([]);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTab>('overview');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('list');
+  const [demoMode, setDemoMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(Date.now());
-  const [demoMode, setDemoMode] = useState(false);
 
   const fetchAll = useCallback(async () => {
     try {
@@ -55,7 +60,7 @@ export function DashboardPage() {
       setSelectedId((prev) => prev ?? incData[0]?.id ?? null);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load dashboard data');
+      setError(err instanceof Error ? err.message : 'Connection failed');
     } finally {
       setLoading(false);
     }
@@ -65,17 +70,13 @@ export function DashboardPage() {
     fetchAll();
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     const poll = setInterval(fetchAll, 5000);
-
     let ws: WebSocket | null = null;
     try {
       ws = new WebSocket(WS_URL);
-      ws.onmessage = () => {
-        fetchAll();
-      };
+      ws.onmessage = () => fetchAll();
     } catch {
-      // Fallback to polling
+      // Polling fallback
     }
-
     return () => {
       clearInterval(timer);
       clearInterval(poll);
@@ -97,19 +98,24 @@ export function DashboardPage() {
 
   const advanceStatus = async () => {
     if (!selected) return;
+    if (selected.status === 'Ambulance assigned') {
+      await api.acceptIncident(selected.id);
+      fetchAll();
+      return;
+    }
     const idx = STATUS_STEPS.indexOf(selected.status);
-    if (idx < 0 || idx >= STATUS_STEPS.length - 1) return;
-    const nextStatus = STATUS_STEPS[idx + 1];
-    await api.updateIncidentStatus(selected.id, nextStatus, true);
-    fetchAll();
+    if (idx >= 0 && idx < STATUS_STEPS.length - 1) {
+      await api.updateIncidentStatus(selected.id, STATUS_STEPS[idx + 1], true);
+      fetchAll();
+    }
   };
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="rounded-xl border border-[#E7E2DA] bg-white p-8 text-center shadow-card">
-          <RefreshCw className="mx-auto h-6 w-6 animate-spin text-[#3E7C78]" />
-          <p className="mt-3 text-sm text-[#5B6575]">Loading live NH-48 responder feed...</p>
+      <div className="mx-auto max-w-[1200px] p-6">
+        <div className="flex flex-col items-center justify-center rounded-[10px] border border-[#DFE5EA] bg-white p-10">
+          <RefreshCw size={18} strokeWidth={1.5} className="animate-spin text-[#2F6F8F]" />
+          <p className="mt-2 text-[13px] text-[#566170]">Loading incidents</p>
         </div>
       </div>
     );
@@ -117,16 +123,18 @@ export function DashboardPage() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="rounded-xl border border-[#ECC8C3] bg-[#F8E1DE] p-6 text-[#7D2922]">
-          <p className="font-semibold">Unable to connect to GoldenMinute backend</p>
-          <p className="mt-1 text-sm">{error}</p>
+      <div className="mx-auto max-w-[1200px] p-6">
+        <div className="flex items-center justify-between rounded-[10px] border border-[#FBE4E1] bg-[#FBE4E1] p-4 text-[#C8453B]">
+          <span className="flex items-center gap-2 text-[13px] font-medium">
+            <AlertCircle size={18} strokeWidth={1.5} />
+            {error}
+          </span>
           <button
             type="button"
             onClick={fetchAll}
-            className="mt-4 rounded-lg bg-[#3E7C78] px-4 py-2 text-xs font-medium text-white"
+            className="rounded-[10px] bg-[#2F6F8F] px-3 py-1.5 text-[13px] font-medium text-white"
           >
-            Retry connection
+            Retry
           </button>
         </div>
       </div>
@@ -134,92 +142,90 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#2B3340]">
-            Responder Dashboard
-          </h1>
-          <p className="text-sm text-[#5B6575]">
-            Live NH-48 Tamil Nadu incident queue, ambulance telemetry, and trauma routing.
-          </p>
+    <div className="mx-auto max-w-[1200px] px-6 py-4">
+      {/* Header bar */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-[20px] font-semibold text-[#1F2A37]">Responder Dashboard</h1>
+          <span className="rounded-full bg-[#E1F2E8] px-2.5 py-0.5 text-[12px] font-medium text-[#3D8A5F]">
+            {incidents.length} active
+          </span>
         </div>
+
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setDemoMode(!demoMode)}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+            className={`rounded-[10px] border px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
               demoMode
-                ? 'border-[#3E7C78] bg-[#3E7C78] text-white'
-                : 'border-[#E7E2DA] bg-white text-[#2B3340] hover:bg-[#FAF8F5]'
+                ? 'border-[#2F6F8F] bg-[#E3EFF6] text-[#2F6F8F]'
+                : 'border-[#DFE5EA] bg-white text-[#566170]'
             }`}
           >
-            {demoMode ? 'Demo Mode: ON' : 'Demo Mode'}
+            Demo mode
           </button>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E2DA] bg-[#DCEBE0] px-3 py-1 text-xs font-medium text-[#244E3D]">
-            <span className="h-2 w-2 rounded-full bg-[#3E7C78]" />
-            {incidents.length} Active Incidents
-          </span>
+          {demoMode && selected && (
+            <span className="rounded-[10px] bg-[#E3EFF6] px-3 py-1.5 text-[14px] font-semibold text-[#2F6F8F]">
+              {formatElapsed(selected.created_at, nowMs)}
+            </span>
+          )}
         </div>
       </div>
 
-      {demoMode && selected && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#C6DEC9] bg-[#DCEBE0] p-4 text-[#2B3340]">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#244E3D]">
-              Demo Recording Guide
-            </p>
-            <p className="mt-0.5 text-sm">
-              1. Trigger crash in Phone Demo → 2. Show Data/SMS badge &amp; trauma gate reason → 3. Click Accept Dispatch.
-            </p>
-          </div>
-          <div className="text-right">
-            <span className="text-xs text-[#244E3D]">Elapsed Since Impact</span>
-            <p className="font-display text-3xl font-bold text-[#2B3340]">
-              {formatElapsed(selected.created_at, nowMs)}
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Mobile/Tablet View Switcher */}
+      <div className="mb-3 flex gap-1 rounded-[10px] border border-[#DFE5EA] bg-white p-1 lg:hidden">
+        {(['list', 'map', 'detail'] as MobileTab[]).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setMobileTab(t)}
+            className={`flex-1 rounded-[8px] py-1.5 text-[13px] font-medium capitalize ${
+              mobileTab === t ? 'bg-[#E3EFF6] text-[#2F6F8F]' : 'text-[#566170]'
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
 
       {incidents.length === 0 ? (
-        <div className="rounded-xl border border-[#E7E2DA] bg-white p-10 text-center shadow-card">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-[#3E7C78]" />
-          <p className="mt-3 font-medium text-[#2B3340]">No active incidents</p>
-          <p className="mt-1 text-sm text-[#5B6575]">
-            Use the Phone Demo to trigger a test crash alert.
-          </p>
+        <div className="flex flex-col items-center justify-center rounded-[10px] border border-[#DFE5EA] bg-white p-10">
+          <CheckCircle2 size={18} strokeWidth={1.5} className="text-[#3D8A5F]" />
+          <p className="mt-2 text-[13px] text-[#566170]">No active incidents</p>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-12">
+        <div className="grid gap-4 lg:h-[calc(100vh-140px)] lg:grid-cols-12">
           {/* Left: Incident List */}
-          <aside className="space-y-3 lg:col-span-3">
+          <aside
+            className={`space-y-2.5 overflow-y-auto pr-1 lg:col-span-3 ${
+              mobileTab === 'list' ? 'block' : 'hidden lg:block'
+            }`}
+          >
             {incidents.map((inc) => {
               const isSelected = selected?.id === inc.id;
               return (
                 <button
                   key={inc.id}
                   type="button"
-                  onClick={() => setSelectedId(inc.id)}
-                  className={`w-full rounded-xl border p-4 text-left transition-colors shadow-card ${
+                  onClick={() => {
+                    setSelectedId(inc.id);
+                    setMobileTab('detail');
+                  }}
+                  className={`w-full rounded-[10px] border p-3.5 text-left transition-colors duration-150 ${
                     isSelected
-                      ? 'border-[#3E7C78] bg-white ring-1 ring-[#3E7C78]'
-                      : 'border-[#E7E2DA] bg-white hover:bg-[#FAF8F5]'
+                      ? 'border-[#2F6F8F] bg-white ring-1 ring-[#2F6F8F]'
+                      : 'border-[#DFE5EA] bg-white hover:bg-[#F7F9FA]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#2B3340]">
-                      {inc.id}
-                    </span>
+                    <span className="text-[13px] font-semibold text-[#1F2A37]">{inc.id}</span>
                     <SeverityChip severity={inc.severity} />
                   </div>
-                  <p className="mt-2 text-sm font-medium text-[#2B3340]">
-                    {inc.location_name}
-                  </p>
-                  <div className="mt-2.5 flex items-center justify-between text-xs text-[#5B6575]">
+                  <p className="mt-1.5 truncate text-[13px] text-[#1F2A37]">{inc.location_name}</p>
+                  <div className="mt-2 flex items-center justify-between text-[12px] text-[#566170]">
                     <ChannelBadge channel={inc.channel} />
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" />
+                      <Clock size={14} strokeWidth={1.5} />
                       {formatElapsed(inc.created_at, nowMs)}
                     </span>
                   </div>
@@ -229,7 +235,11 @@ export function DashboardPage() {
           </aside>
 
           {/* Center: Live Map */}
-          <div className="lg:col-span-5">
+          <div
+            className={`lg:col-span-5 lg:h-full ${
+              mobileTab === 'map' ? 'block h-[420px]' : 'hidden lg:block'
+            }`}
+          >
             <LiveMap
               incidents={incidents}
               ambulances={ambulances}
@@ -239,236 +249,181 @@ export function DashboardPage() {
             />
           </div>
 
-          {/* Right: Incident Detail Panel */}
-          <section className="space-y-4 lg:col-span-4">
+          {/* Right: Incident Detail */}
+          <section
+            className={`flex flex-col overflow-y-auto rounded-[10px] border border-[#DFE5EA] bg-white p-4 lg:col-span-4 ${
+              mobileTab === 'detail' ? 'block' : 'hidden lg:flex'
+            }`}
+          >
             {selected && (
               <>
-                <div className="rounded-xl border border-[#E7E2DA] bg-white p-5 shadow-card">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="font-display text-lg font-bold text-[#2B3340]">
-                          {selected.id}
-                        </h2>
-                        <SeverityChip severity={selected.severity} />
-                        <ChannelBadge channel={selected.channel} />
-                      </div>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#5B6575]">
-                        <MapPin className="h-3.5 w-3.5" />
-                        {selected.location_name} ({selected.highway_km})
-                      </p>
+                {/* 5 Key Facts Header */}
+                <div className="border-b border-[#DFE5EA] pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <SeverityChip severity={selected.severity} />
+                      <ChannelBadge channel={selected.channel} />
                     </div>
-                    <Link
-                      to={`/bystander/${selected.id}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E7E2DA] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-medium text-[#2B3340] hover:bg-[#F2EFE9]"
-                    >
-                      Bystander
-                      <ExternalLink className="h-3 w-3" />
-                    </Link>
+                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1F2A37]">
+                      <Clock size={14} strokeWidth={1.5} />
+                      {formatElapsed(selected.created_at, nowMs)}
+                    </span>
+                  </div>
+
+                  <p className="mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-[#1F2A37]">
+                    <MapPin size={16} strokeWidth={1.5} className="text-[#2F6F8F]" />
+                    {selected.location_name} · {selected.highway_km}
+                  </p>
+
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#566170]">
+                    <span className="inline-flex items-center gap-1">
+                      <AmbulanceIcon size={14} strokeWidth={1.5} className="text-[#2F6F8F]" />
+                      {assignedAmb ? `${assignedAmb.call_sign} · ${selected.eta_minutes ?? 0}m` : 'Assigning'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 truncate max-w-[180px]">
+                      <Building2 size={14} strokeWidth={1.5} className="text-[#3D8A5F]" />
+                      {assignedHosp ? assignedHosp.name : 'Scoring'}
+                    </span>
                   </div>
 
                   {selected.escalation_note && (
-                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#EFE0A8] bg-[#FBF0CC] p-3 text-xs text-[#664D03]">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div className="mt-2.5 flex items-center gap-2 rounded-[10px] bg-[#FCF1D9] px-3 py-2 text-[12px] text-[#9A6B16]">
+                      <AlertTriangle size={14} strokeWidth={1.5} className="shrink-0" />
                       <span>{selected.escalation_note}</span>
                     </div>
                   )}
+                </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="rounded-lg bg-[#FAF8F5] p-2.5">
-                      <span className="text-[#5B6575]">Coordinates</span>
-                      <p className="mt-0.5 font-medium text-[#2B3340]">
-                        {selected.lat.toFixed(4)}, {selected.lng.toFixed(4)}
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-[#FAF8F5] p-2.5">
-                      <span className="text-[#5B6575]">Speed / Impact</span>
-                      <p className="mt-0.5 font-medium text-[#2B3340]">
-                        {selected.speed_kmh} km/h • {selected.g_force.toFixed(1)}g
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-[#FAF8F5] p-2.5">
-                      <span className="text-[#5B6575]">Severity Score</span>
-                      <p className="mt-0.5 font-medium text-[#2B3340]">
-                        {selected.severity_score} / 100
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-[#FAF8F5] p-2.5">
-                      <span className="text-[#5B6575]">Elapsed / ETA</span>
-                      <p className="mt-0.5 font-medium text-[#2B3340]">
-                        {formatElapsed(selected.created_at, nowMs)} •{' '}
-                        {selected.eta_minutes ? `${selected.eta_minutes}m` : 'Arrived'}
-                      </p>
-                    </div>
-                  </div>
+                {/* Detail Tabs */}
+                <div className="mt-3 flex gap-1 border-b border-[#DFE5EA] pb-2 text-[12px]">
+                  {(
+                    [
+                      ['overview', 'Overview'],
+                      ['scoring', 'Hospital scoring'],
+                      ['medical', 'Medical ID'],
+                      ['timeline', 'Timeline'],
+                    ] as [DetailTab, string][]
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setDetailTab(key)}
+                      className={`rounded-[8px] px-2.5 py-1 font-medium transition-colors duration-150 ${
+                        detailTab === key
+                          ? 'bg-[#E3EFF6] text-[#2F6F8F]'
+                          : 'text-[#566170] hover:text-[#1F2A37]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
 
-                  {/* Status Stepper */}
-                  <div className="mt-4 border-t border-[#E7E2DA] pt-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#2B3340]">
-                        Response Status
-                      </span>
-                      {selected.status !== 'Arrived' && (
-                        <button
-                          type="button"
-                          onClick={advanceStatus}
-                          className="rounded-lg bg-[#3E7C78] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#336864]"
-                        >
-                          Advance step
-                        </button>
-                      )}
-                    </div>
-                    <div className="mt-3 grid grid-cols-3 gap-1.5">
-                      {STATUS_STEPS.map((step, i) => {
-                        const currentIdx = STATUS_STEPS.indexOf(selected.status);
-                        const done = i <= currentIdx;
-                        return (
-                          <div
-                            key={step}
-                            className={`rounded-md border px-2 py-1.5 text-[11px] font-medium ${
-                              done
-                                ? 'border-[#C6DEC9] bg-[#DCEBE0] text-[#244E3D]'
-                                : 'border-[#E7E2DA] bg-[#FAF8F5] text-[#5B6575]'
-                            }`}
+                {/* Tab Content */}
+                <div className="mt-3 flex-1 space-y-3 text-[13px]">
+                  {detailTab === 'overview' && (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="rounded-[10px] bg-[#F7F9FA] p-2.5">
+                          <span className="text-[12px] text-[#566170]">Impact</span>
+                          <p className="font-semibold text-[#1F2A37]">
+                            {selected.g_force.toFixed(1)}g · {selected.speed_kmh} km/h
+                          </p>
+                        </div>
+                        <div className="rounded-[10px] bg-[#F7F9FA] p-2.5">
+                          <span className="text-[12px] text-[#566170]">Severity score</span>
+                          <p className="font-semibold text-[#1F2A37]">{selected.severity_score} / 100</p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {selected.status !== 'Arrived' && (
+                          <button
+                            type="button"
+                            onClick={advanceStatus}
+                            className="rounded-[10px] bg-[#2F6F8F] px-3.5 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#25597A]"
                           >
-                            {step}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Victim Medical ID (only when confirmed) */}
-                {selected.confirmed && (
-                  <div className="rounded-xl border border-[#E7E2DA] bg-white p-4 shadow-card">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#2B3340]">
-                      <HeartPulse className="h-4 w-4 text-[#3E7C78]" />
-                      Victim Medical ID (Confirmed Crash)
-                    </div>
-                    <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <span className="text-[#5B6575]">Name:</span>{' '}
-                        <span className="font-medium text-[#2B3340]">
-                          {selected.victim_name || 'Unknown'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[#5B6575]">Blood Group:</span>{' '}
-                        <span className="font-semibold text-[#7D2922]">
-                          {selected.blood_group || 'Unknown'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[#5B6575]">Allergies:</span>{' '}
-                        <span className="font-medium text-[#2B3340]">
-                          {selected.allergies || 'None'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[#5B6575]">ICE:</span>{' '}
-                        <span className="font-medium text-[#2B3340]">
-                          {selected.emergency_contact || 'N/A'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Assigned Ambulance (Driver View) & Hospital (Pre-Alert Panel) */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-[#E7E2DA] bg-white p-3.5 shadow-card">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2B3340]">
-                      <AmbulanceIcon className="h-4 w-4 text-[#2B5B84]" />
-                      Driver View
-                    </div>
-                    <p className="mt-1.5 text-xs font-medium text-[#2B3340]">
-                      {assignedAmb ? assignedAmb.call_sign : 'Assigning...'}
-                    </p>
-                    <p className="text-[11px] text-[#5B6575]">
-                      {assignedAmb ? `${assignedAmb.driver_name} (${assignedAmb.vehicle_type})` : ''}
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {selected.status === 'Ambulance assigned' && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await api.acceptIncident(selected.id);
-                            fetchAll();
-                          }}
-                          className="rounded-md bg-[#3E7C78] px-2 py-1 text-[11px] font-medium text-white"
+                            {selected.status === 'Ambulance assigned' ? 'Accept dispatch' : 'Advance step'}
+                          </button>
+                        )}
+                        <a
+                          href={`https://www.openstreetmap.org/directions?from=${assignedAmb?.lat ?? 12.91},${assignedAmb?.lng ?? 79.13}&to=${selected.lat},${selected.lng}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-[10px] border border-[#DFE5EA] px-3 py-2 text-[13px] font-medium text-[#1F2A37] hover:bg-[#F7F9FA]"
                         >
-                          Accept Dispatch
-                        </button>
-                      )}
-                      <a
-                        href={`https://www.openstreetmap.org/directions?from=${assignedAmb?.lat ?? 12.91},${assignedAmb?.lng ?? 79.13}&to=${selected.lat},${selected.lng}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-md border border-[#E7E2DA] bg-[#FAF8F5] px-2 py-1 text-[11px] font-medium text-[#2B3340]"
-                      >
-                        Navigate
-                      </a>
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-[#E7E2DA] bg-white p-3.5 shadow-card">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2B3340]">
-                      <Building2 className="h-4 w-4 text-[#3E7C78]" />
-                      Hospital Pre-Alert
-                    </div>
-                    <p className="mt-1.5 text-xs font-medium text-[#2B3340] line-clamp-1">
-                      {assignedHosp ? assignedHosp.name : 'Scoring...'}
-                    </p>
-                    <p className="text-[11px] text-[#5B6575]">
-                      {assignedHosp ? `Level ${assignedHosp.trauma_level} • ${assignedHosp.available_beds} beds` : ''}
-                    </p>
-                    <span className="mt-2 inline-block rounded bg-[#DCEBE0] px-2 py-0.5 text-[10px] font-medium text-[#244E3D]">
-                      Trauma Team Notified
-                    </span>
-                  </div>
-                </div>
-
-                {/* Why this hospital? Breakdown Table */}
-                <div className="rounded-xl border border-[#E7E2DA] bg-white p-4 shadow-card">
-                  <h3 className="text-xs font-semibold text-[#2B3340]">
-                    Why this hospital?
-                  </h3>
-                  {selected.selection_reason && (
-                    <p className="mt-1.5 rounded-lg bg-[#FAF8F5] p-2 text-[11px] text-[#2B3340]">
-                      {selected.selection_reason}
-                    </p>
+                          Navigate
+                          <ExternalLink size={14} strokeWidth={1.5} />
+                        </a>
+                        <Link
+                          to={`/bystander/${selected.id}`}
+                          className="rounded-[10px] px-2.5 py-2 text-[13px] font-medium text-[#2F6F8F] hover:bg-[#E3EFF6]"
+                        >
+                          Bystander
+                        </Link>
+                      </div>
+                    </>
                   )}
-                  <div className="mt-2.5 overflow-x-auto">
-                    <table className="w-full text-left text-[11px]">
-                      <thead>
-                        <tr className="border-b border-[#E7E2DA] text-[#5B6575]">
-                          <th className="pb-1.5 font-medium">Hospital</th>
-                          <th className="pb-1.5 font-medium">Lvl</th>
-                          <th className="pb-1.5 font-medium">ETA</th>
-                          <th className="pb-1.5 font-medium">Beds</th>
-                          <th className="pb-1.5 font-medium">Blood</th>
-                          <th className="pb-1.5 font-medium">Score</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E7E2DA]">
-                        {selected.hospital_breakdown.slice(0, 4).map((row, idx) => (
-                          <tr
-                            key={row.hospital_id}
-                            className={idx === 0 ? 'bg-[#DCEBE0]/40 font-medium text-[#2B3340]' : ''}
-                          >
-                            <td className="py-1.5 pr-2 max-w-[110px] truncate">
-                              {row.name}
-                            </td>
-                            <td className="py-1.5 pr-2">L{row.trauma_level}</td>
-                            <td className="py-1.5 pr-2">{row.eta_minutes}m</td>
-                            <td className="py-1.5 pr-2">{row.available_beds}</td>
-                            <td className="py-1.5 pr-2">{row.blood_match}</td>
-                            <td className="py-1.5 font-semibold">{row.score}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+
+                  {detailTab === 'scoring' && (
+                    <div className="space-y-2.5">
+                      {selected.selection_reason && (
+                        <p className="rounded-[10px] bg-[#E1F2E8] p-2.5 text-[12px] text-[#3D8A5F]">
+                          {selected.selection_reason}
+                        </p>
+                      )}
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-[13px]">
+                          <thead className="sticky top-0 bg-white text-[12px] text-[#566170]">
+                            <tr className="border-b border-[#DFE5EA]">
+                              <th className="py-2 font-medium">Hospital</th>
+                              <th className="py-2 font-medium">Lvl</th>
+                              <th className="py-2 font-medium">ETA</th>
+                              <th className="py-2 font-medium">Score</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#DFE5EA]">
+                            {selected.hospital_breakdown.slice(0, 5).map((row) => (
+                              <tr key={row.hospital_id} className="h-[44px]">
+                                <td className="pr-2 max-w-[140px] truncate text-[#1F2A37]">{row.name}</td>
+                                <td className="pr-2">{row.trauma_level}</td>
+                                <td className="pr-2">{row.eta_minutes}m</td>
+                                <td className="font-semibold text-[#1F2A37]">{row.score}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {detailTab === 'medical' && (
+                    selected.confirmed ? (
+                      <div className="space-y-2 rounded-[10px] bg-[#F7F9FA] p-3">
+                        <p><span className="text-[#566170]">Name:</span> <span className="font-medium text-[#1F2A37]">{selected.victim_name || 'Unknown'}</span></p>
+                        <p><span className="text-[#566170]">Blood:</span> <span className="font-semibold text-[#C8453B]">{selected.blood_group || 'Unknown'}</span></p>
+                        <p><span className="text-[#566170]">Allergies:</span> <span className="font-medium text-[#1F2A37]">{selected.allergies || 'None'}</span></p>
+                        <p><span className="text-[#566170]">ICE:</span> <span className="font-medium text-[#1F2A37]">{selected.emergency_contact || 'N/A'}</span></p>
+                      </div>
+                    ) : (
+                      <p className="text-[13px] text-[#566170]">Medical ID unlocks on confirmed crash.</p>
+                    )
+                  )}
+
+                  {detailTab === 'timeline' && (
+                    <ol className="space-y-2 border-l border-[#DFE5EA] pl-3">
+                      {(selected.event_log ?? []).map((ev, idx) => (
+                        <li key={idx} className="text-[12px]">
+                          <p className="font-medium capitalize text-[#1F2A37]">
+                            {ev.stage.replace(/_/g, ' ')}
+                          </p>
+                          <p className="text-[#566170]">
+                            {new Date(ev.timestamp).toLocaleTimeString()} · {ev.detail}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </div>
               </>
             )}

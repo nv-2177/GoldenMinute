@@ -1,33 +1,37 @@
 import { useEffect } from 'react';
-import {
-  MapContainer,
-  Marker,
-  Polyline,
-  Popup,
-  TileLayer,
-  useMap,
-} from 'react-leaflet';
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import type { Ambulance, Hospital, Incident } from '../types';
 
-function makeIcon(bg: string, border: string, label: string) {
+function makeMarker(bg: string, border: string, textColor: string, label: string, pulse = false) {
+  const pulseRing = pulse
+    ? 'box-shadow:0 0 0 4px rgba(200,69,59,0.22), 0 1px 3px rgba(31,42,55,0.2);'
+    : 'box-shadow:0 1px 3px rgba(31,42,55,0.2);';
   return L.divIcon({
     className: 'custom-gm-marker',
-    html: `<div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:${bg};border:2px solid ${border};color:#2B3340;font-weight:700;font-size:11px;box-shadow:0 2px 4px rgba(43,51,64,0.15);">${label}</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9999px;background:${bg};border:2px solid ${border};color:${textColor};font-weight:600;font-size:11px;${pulseRing}">${label}</div>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
   });
 }
 
 const crashIcons = {
-  critical: makeIcon('#F8E1DE', '#B94A40', '!'),
-  moderate: makeIcon('#FBF0CC', '#B88B14', '!'),
-  minor: makeIcon('#DCEBE0', '#3E7C78', '!'),
+  critical: makeMarker('#FBE4E1', '#C8453B', '#C8453B', '!', true),
+  moderate: makeMarker('#FCF1D9', '#D99A2B', '#9A6B16', '!'),
+  minor: makeMarker('#E1F2E8', '#3D8A5F', '#3D8A5F', '!'),
 };
 
-const ambulanceIcon = makeIcon('#DDEAF6', '#2B5B84', 'A');
-const hospitalL1Icon = makeIcon('#FFFFFF', '#3E7C78', 'H1');
-const hospitalL2Icon = makeIcon('#FFFFFF', '#5B6575', 'H2');
+const ambulanceIcon = makeMarker('#E3EFF6', '#2F6F8F', '#2F6F8F', 'A');
+
+function hospitalIcon(level: string) {
+  const isCapable = level !== 'none';
+  return makeMarker(
+    isCapable ? '#E1F2E8' : '#F7F9FA',
+    isCapable ? '#3D8A5F' : '#DFE5EA',
+    isCapable ? '#3D8A5F' : '#566170',
+    level === 'none' ? 'H' : level
+  );
+}
 
 function RecenterMap({ lat, lng }: { lat: number; lng: number }) {
   const map = useMap();
@@ -63,70 +67,47 @@ export function LiveMap({
     : null;
 
   return (
-    <div className="relative h-full min-h-[420px] w-full overflow-hidden rounded-xl border border-[#E7E2DA] bg-white shadow-card">
-      <MapContainer
-        center={[centerLat, centerLng]}
-        zoom={10}
-        className="h-full w-full"
-        scrollWheelZoom={true}
-      >
+    <div className="relative h-full min-h-[380px] w-full overflow-hidden rounded-[10px] border border-[#DFE5EA] bg-white">
+      <MapContainer center={[centerLat, centerLng]} zoom={10} className="h-full w-full" scrollWheelZoom>
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution="&copy; OpenStreetMap &copy; CARTO"
+          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
         />
-        {selectedIncident && (
-          <RecenterMap lat={selectedIncident.lat} lng={selectedIncident.lng} />
-        )}
+        {selectedIncident && <RecenterMap lat={selectedIncident.lat} lng={selectedIncident.lng} />}
 
         {incidents.map((inc) => (
           <Marker
             key={inc.id}
             position={[inc.lat, inc.lng]}
             icon={crashIcons[inc.severity]}
-            eventHandlers={{
-              click: () => onSelectIncident(inc),
-            }}
+            eventHandlers={{ click: () => onSelectIncident(inc) }}
           >
             <Popup>
-              <div className="text-xs text-[#2B3340]">
-                <p className="font-semibold">{inc.id} — {inc.location_name}</p>
-                <p className="mt-0.5 text-[#5B6575]">
-                  Severity: {inc.severity} ({inc.g_force.toFixed(1)}g)
-                </p>
-                <p className="text-[#5B6575]">Status: {inc.status}</p>
+              <div className="text-[12px] text-[#1F2A37]">
+                <p className="font-semibold">{inc.id} · {inc.location_name}</p>
+                <p className="text-[#566170]">{inc.g_force.toFixed(1)}g · {inc.status}</p>
               </div>
             </Popup>
           </Marker>
         ))}
 
         {ambulances.map((amb) => (
-          <Marker
-            key={amb.id}
-            position={[amb.lat, amb.lng]}
-            icon={ambulanceIcon}
-          >
+          <Marker key={amb.id} position={[amb.lat, amb.lng]} icon={ambulanceIcon}>
             <Popup>
-              <div className="text-xs text-[#2B3340]">
-                <p className="font-semibold">{amb.call_sign} ({amb.vehicle_type})</p>
-                <p className="text-[#5B6575]">Driver: {amb.driver_name}</p>
-                <p className="text-[#5B6575]">Status: {amb.status}</p>
+              <div className="text-[12px] text-[#1F2A37]">
+                <p className="font-semibold">{amb.call_sign} · {amb.vehicle_type}</p>
+                <p className="text-[#566170]">{amb.driver_name} · {amb.status}</p>
               </div>
             </Popup>
           </Marker>
         ))}
 
         {hospitals.map((hosp) => (
-          <Marker
-            key={hosp.id}
-            position={[hosp.lat, hosp.lng]}
-            icon={hosp.trauma_level === 'I' ? hospitalL1Icon : hospitalL2Icon}
-          >
+          <Marker key={hosp.id} position={[hosp.lat, hosp.lng]} icon={hospitalIcon(hosp.trauma_level)}>
             <Popup>
-              <div className="text-xs text-[#2B3340]">
+              <div className="text-[12px] text-[#1F2A37]">
                 <p className="font-semibold">{hosp.name}</p>
-                <p className="text-[#5B6575]">
-                  Level {hosp.trauma_level} Trauma • {hosp.available_beds} beds free
-                </p>
+                <p className="text-[#566170]">Level {hosp.trauma_level} · {hosp.available_beds} beds</p>
               </div>
             </Popup>
           </Marker>
@@ -134,37 +115,28 @@ export function LiveMap({
 
         {selectedIncident && assignedAmb && (
           <Polyline
-            positions={[
-              [assignedAmb.lat, assignedAmb.lng],
-              [selectedIncident.lat, selectedIncident.lng],
-            ]}
-            pathOptions={{ color: '#3E7C78', weight: 3, dashArray: '6 6' }}
+            positions={[[assignedAmb.lat, assignedAmb.lng], [selectedIncident.lat, selectedIncident.lng]]}
+            pathOptions={{ color: '#2F6F8F', weight: 3, dashArray: '6 6' }}
           />
         )}
 
         {selectedIncident && assignedHosp && (
           <Polyline
-            positions={[
-              [selectedIncident.lat, selectedIncident.lng],
-              [assignedHosp.lat, assignedHosp.lng],
-            ]}
-            pathOptions={{ color: '#5B6575', weight: 2.5, dashArray: '4 6' }}
+            positions={[[selectedIncident.lat, selectedIncident.lng], [assignedHosp.lat, assignedHosp.lng]]}
+            pathOptions={{ color: '#3D8A5F', weight: 3, dashArray: '4 6' }}
           />
         )}
       </MapContainer>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-lg border border-[#E7E2DA] bg-white/95 px-3 py-1.5 text-xs text-[#2B3340] shadow-card">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex gap-3 rounded-[10px] border border-[#DFE5EA] bg-white/95 px-3 py-1.5 text-[12px] text-[#1F2A37]">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#F8E1DE] ring-1 ring-[#B94A40]" />
-          Crash
+          <span className="h-2.5 w-2.5 rounded-full bg-[#C8453B]" /> Crash
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#DDEAF6] ring-1 ring-[#2B5B84]" />
-          Ambulance (A)
+          <span className="h-2.5 w-2.5 rounded-full bg-[#2F6F8F]" /> Ambulance
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-white ring-1 ring-[#3E7C78]" />
-          Trauma Hospital (H1/H2)
+          <span className="h-2.5 w-2.5 rounded-full bg-[#3D8A5F]" /> Hospital
         </span>
       </div>
     </div>

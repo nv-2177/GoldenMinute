@@ -5,10 +5,10 @@ import { useState } from 'react';
 const navItems = [
   { label: 'Overview', to: '/' },
   { label: 'Dashboard', to: '/dashboard' },
+  { label: 'Phone', to: '/phone' },
   { label: 'Simulation', to: '/simulation' },
   { label: 'Impact', to: '/impact' },
   { label: 'Pilot & Cost', to: '/readiness' },
-  { label: 'Report a crash', to: '/phone' },
   { label: 'Admin', to: '/admin' },
 ];
 
@@ -17,20 +17,13 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E7E2DA] bg-[#FAF8F5]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 text-[#2B3340]">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E7E2DA] bg-[#DCEBE0] text-[#3E7C78]">
-            <Activity className="h-5 w-5" />
+    <header className="sticky top-0 z-40 border-b border-[#DFE5EA] bg-white">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-3">
+        <Link to="/" className="flex items-center gap-2 text-[#1F2A37]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#E3EFF6] text-[#2F6F8F]">
+            <Activity size={18} strokeWidth={1.5} />
           </span>
-          <div>
-            <span className="font-display text-lg font-bold tracking-tight">
-              GoldenMinute
-            </span>
-            <span className="hidden text-xs text-[#5B6575] sm:block">
-              NH-48 Tamil Nadu Corridor
-            </span>
-          </div>
+          <span className="text-[16px] font-semibold tracking-tight">GoldenMinute</span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
@@ -40,10 +33,10 @@ export function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                className={`rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                   active
-                    ? 'bg-[#DCEBE0] text-[#2B3340]'
-                    : 'text-[#5B6575] hover:bg-[#F2EFE9] hover:text-[#2B3340]'
+                    ? 'bg-[#E3EFF6] text-[#2F6F8F]'
+                    : 'text-[#566170] hover:bg-[#F7F9FA] hover:text-[#1F2A37]'
                 }`}
               >
                 {item.label}
@@ -55,33 +48,28 @@ export function Navbar() {
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="rounded-lg border border-[#E7E2DA] bg-white p-2 text-[#2B3340] md:hidden"
+          className="rounded-[10px] border border-[#DFE5EA] bg-white p-2 text-[#1F2A37] md:hidden"
           aria-label="Toggle navigation"
         >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {open ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
         </button>
       </div>
 
       {open && (
-        <nav className="border-t border-[#E7E2DA] bg-white px-4 py-3 md:hidden" aria-label="Mobile">
+        <nav className="border-t border-[#DFE5EA] bg-white px-6 py-3 md:hidden" aria-label="Mobile">
           <div className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              const active = pathname === item.to;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setOpen(false)}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium ${
-                    active
-                      ? 'bg-[#DCEBE0] text-[#2B3340]'
-                      : 'text-[#5B6575] hover:bg-[#FAF8F5]'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className={`rounded-[10px] px-3 py-2 text-[13px] font-medium ${
+                  pathname === item.to ? 'bg-[#E3EFF6] text-[#2F6F8F]' : 'text-[#566170]'
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
           </div>
         </nav>
       )}

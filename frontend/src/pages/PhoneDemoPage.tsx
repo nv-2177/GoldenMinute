@@ -1,17 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Activity,
-  AlertCircle,
-  CheckCircle2,
-  HeartPulse,
-  Languages,
-  Play,
-  Radio,
-  ShieldAlert,
-  Smartphone,
-  Wifi,
-} from 'lucide-react';
+import { Activity, CheckCircle2, Play, Radio, Smartphone, Wifi } from 'lucide-react';
 import { API_BASE, api } from '../api';
 import { detectCrash } from '../ml/crashDetector';
 import type { Incident } from '../types';
@@ -20,31 +9,16 @@ type Phase = 'permission' | 'monitoring' | 'countdown' | 'confirmed';
 type Lang = 'en' | 'ta' | 'hi';
 
 const LABELS: Record<Lang, { grant: string; monitoring: string; cancel: string; crash: string }> = {
-  en: {
-    grant: 'Grant Sensor Access & Start Monitoring',
-    monitoring: 'Monitoring Active',
-    cancel: "I'm Okay — Cancel Alert",
-    crash: 'Crash Detected',
-  },
-  ta: {
-    grant: 'சென்சார் அனுமதி வழங்கி கண்காணிப்பைத் தொடங்கவும்',
-    monitoring: 'கண்காணிப்பு செயலில் உள்ளது',
-    cancel: 'நான் நலமாக இருக்கிறேன் — ரத்து செய்',
-    crash: 'விபத்து கண்டறியப்பட்டது',
-  },
-  hi: {
-    grant: 'सेंसर अनुमति दें और निगरानी शुरू करें',
-    monitoring: 'निगरानी सक्रिय है',
-    cancel: 'मैं ठीक हूँ — अलर्ट रद्द करें',
-    crash: 'दुर्घटना का पता चला',
-  },
+  en: { grant: 'Start monitoring', monitoring: 'Monitoring', cancel: 'Cancel alert', crash: 'Crash detected' },
+  ta: { grant: 'கண்காணிப்பைத் தொடங்கு', monitoring: 'கண்காணிப்பு', cancel: 'ரத்து செய்', crash: 'விபத்து' },
+  hi: { grant: 'निगरानी शुरू करें', monitoring: 'निगरानी', cancel: 'रद्द करें', crash: 'दुर्घटना' },
 };
 
 const SCENARIOS = [
-  { id: 'high_speed_crash', label: 'High-speed highway crash (8.4g)' },
+  { id: 'high_speed_crash', label: 'High-speed crash (8.4g)' },
   { id: 'low_speed_fall', label: 'Low-speed fall (4.6g)' },
   { id: 'phone_drop', label: 'Phone drop (hard negative)' },
-  { id: 'pothole', label: 'Highway pothole (hard negative)' },
+  { id: 'pothole', label: 'Pothole (hard negative)' },
 ];
 
 function playAlarmBeep() {
@@ -62,7 +36,7 @@ function playAlarmBeep() {
     osc.start();
     osc.stop(ctx.currentTime + 0.3);
   } catch {
-    // AudioContext may be blocked before user gesture
+    // Blocked before gesture
   }
 }
 
@@ -78,30 +52,20 @@ export function PhoneDemoPage() {
   const [sending, setSending] = useState(false);
   const [createdIncident, setCreatedIncident] = useState<Incident | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [smsUri, setSmsUri] = useState<string | null>(null);
 
   const [medicalId, setMedicalId] = useState(() => {
     const saved = localStorage.getItem('gm_medical_id');
     return saved
       ? JSON.parse(saved)
-      : {
-          name: 'Karthikeyan R',
-          blood_group: 'O+',
-          allergies: 'None',
-          emergency_contact: 'Anitha K (+91 98401 99812)',
-        };
+      : { name: 'Karthikeyan R', blood_group: 'O+', allergies: 'None', emergency_contact: '+91 98401 99812' };
   });
 
   useEffect(() => {
     localStorage.setItem('gm_medical_id', JSON.stringify(medicalId));
   }, [medicalId]);
 
-  // Continuous caching of last GPS fix
   useEffect(() => {
-    localStorage.setItem(
-      'gm_last_gps',
-      JSON.stringify({ lat: 12.9185, lng: 79.2450, ts: Date.now() })
-    );
+    localStorage.setItem('gm_last_gps', JSON.stringify({ lat: 12.9185, lng: 79.2450, ts: Date.now() }));
   }, []);
 
   const timerRef = useRef<number | null>(null);
@@ -118,12 +82,8 @@ export function PhoneDemoPage() {
 
   const requestPermissions = async () => {
     try {
-      const DM = DeviceMotionEvent as unknown as {
-        requestPermission?: () => Promise<'granted' | 'denied'>;
-      };
-      if (typeof DM?.requestPermission === 'function') {
-        await DM.requestPermission();
-      }
+      const DM = DeviceMotionEvent as unknown as { requestPermission?: () => Promise<'granted' | 'denied'> };
+      if (typeof DM?.requestPermission === 'function') await DM.requestPermission();
     } catch {
       // Desktop fallback
     }
@@ -146,9 +106,7 @@ export function PhoneDemoPage() {
     });
 
     if (!det.isCrash) {
-      setStatusMsg(
-        `Ignored "${trace.name}" (p=${det.probability}, speed=${trace.speedBeforeKmh} km/h). No false alarm.`
-      );
+      setStatusMsg(`Ignored: ${trace.name} (p=${det.probability})`);
       return;
     }
     setCountdown(10);
@@ -158,41 +116,27 @@ export function PhoneDemoPage() {
   useEffect(() => {
     if (phase !== 'countdown') return;
     playAlarmBeep();
-    if (navigator.vibrate) {
-      navigator.vibrate([300, 150, 300]);
-    }
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
     if (countdown <= 0) {
       dispatchAlert();
       return;
     }
-    timerRef.current = window.setTimeout(() => {
-      setCountdown((c) => c - 1);
-    }, 1000);
+    timerRef.current = window.setTimeout(() => setCountdown((c) => c - 1), 1000);
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [phase, countdown]);
 
-  const cancelCountdown = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setPhase('monitoring');
-  };
-
   const dispatchAlert = async (forceSmsWebhook = false) => {
     setSending(true);
-    setStatusMsg(null);
-    const cachedGps = JSON.parse(
-      localStorage.getItem('gm_last_gps') || '{"lat":12.9185,"lng":79.2450}'
-    );
+    const cachedGps = JSON.parse(localStorage.getItem('gm_last_gps') || '{"lat":12.9185,"lng":79.2450}');
     const compact = `GM|${cachedGps.lat}|${cachedGps.lng}|${speed}|${accelG}|critical|${Math.floor(Date.now() / 1000)}|PH01`;
-    setSmsUri(`sms:+91108?body=${encodeURIComponent(compact)}`);
 
     try {
       let inc: Incident;
       if (offlineMode || forceSmsWebhook) {
         inc = await api.sendSmsWebhook(compact);
       } else {
-        // 3-second timeout on data channel before SMS fallback
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 3000);
         const res = await fetch(`${API_BASE}/alert`, {
@@ -206,7 +150,7 @@ export function PhoneDemoPage() {
             speed_kmh: speed,
             g_force: accelG,
             gyro_spike: gyro,
-            location_name: 'NH-48 near Arcot Bypass',
+            location_name: 'NH-48 Arcot Bypass',
             highway_km: 'KM 118.4',
             confirmed: true,
             victim_name: medicalId.name,
@@ -216,17 +160,16 @@ export function PhoneDemoPage() {
           }),
         });
         clearTimeout(timeoutId);
-        if (!res.ok) throw new Error('Data channel failed');
+        if (!res.ok) throw new Error('Data failed');
         inc = await res.json();
       }
       setCreatedIncident(inc);
       setPhase('confirmed');
     } catch {
-      // Queue offline retry with exponential backoff
       const queue = JSON.parse(localStorage.getItem('gm_offline_queue') || '[]');
       queue.push({ compact, ts: Date.now() });
       localStorage.setItem('gm_offline_queue', JSON.stringify(queue));
-      setStatusMsg('Data channel timed out. SMS link ready and alert queued for background retry.');
+      setStatusMsg('Data timeout · Queued for retry');
       setPhase('monitoring');
     } finally {
       setSending(false);
@@ -235,73 +178,82 @@ export function PhoneDemoPage() {
 
   const t = LABELS[lang];
 
+  if (phase === 'countdown') {
+    return (
+      <div className="mx-auto flex min-h-[calc(100vh-80px)] max-w-md flex-col items-center justify-between px-6 py-10 text-center">
+        <div>
+          <span className="rounded-full bg-[#FBE4E1] px-3 py-1 text-[12px] font-medium text-[#C8453B]">
+            {t.crash}
+          </span>
+          <p className="mt-2 text-[13px] text-[#566170]">
+            {offlineMode ? 'SMS fallback' : 'Data channel (3s)'}
+          </p>
+        </div>
+
+        <p className="text-[72px] font-semibold leading-none text-[#C8453B]">{countdown}</p>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (timerRef.current) clearTimeout(timerRef.current);
+            setPhase('monitoring');
+          }}
+          disabled={sending}
+          className="min-h-[56px] w-full rounded-[10px] bg-[#1F2A37] px-6 text-[16px] font-semibold text-white"
+        >
+          {t.cancel}
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-md px-4 py-8">
-      <div className="rounded-2xl border border-[#E7E2DA] bg-white p-5 shadow-card">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E2DA] pb-3">
-          <div className="flex items-center gap-2">
-            <Smartphone className="h-5 w-5 text-[#3E7C78]" />
-            <span className="font-display text-lg font-bold text-[#2B3340]">
-              Phone Crash Sensor
-            </span>
+    <div className="mx-auto max-w-md px-6 py-6">
+      <div className="rounded-[10px] border border-[#DFE5EA] bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-[#DFE5EA] pb-3">
+          <div className="flex items-center gap-2 text-[#1F2A37]">
+            <Smartphone size={18} strokeWidth={1.5} className="text-[#2F6F8F]" />
+            <span className="text-[16px] font-semibold">Phone Sensor</span>
           </div>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setOfflineMode(!offlineMode)}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${
-                offlineMode
-                  ? 'border-[#D9D2EB] bg-[#E8E3F4] text-[#3F3363]'
-                  : 'border-[#C8DCF0] bg-[#DDEAF6] text-[#244666]'
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium ${
+                offlineMode ? 'bg-[#FCF1D9] text-[#9A6B16]' : 'bg-[#E3EFF6] text-[#2F6F8F]'
               }`}
             >
-              {offlineMode ? <Radio className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
-              {offlineMode ? 'Offline (SMS)' : 'Online (Data)'}
+              {offlineMode ? <Radio size={14} strokeWidth={1.5} /> : <Wifi size={14} strokeWidth={1.5} />}
+              {offlineMode ? 'SMS' : 'Data'}
             </button>
-            <div className="flex items-center rounded-lg border border-[#E7E2DA] bg-[#FAF8F5] p-0.5 text-[11px]">
-              <Languages className="mx-1 h-3 w-3 text-[#5B6575]" />
-              {(['en', 'ta', 'hi'] as Lang[]).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setLang(c)}
-                  className={`rounded px-1.5 py-0.5 font-medium uppercase ${
-                    lang === c ? 'bg-[#3E7C78] text-white' : 'text-[#5B6575]'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+            <select
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Lang)}
+              aria-label="Language"
+              className="rounded-[8px] border border-[#DFE5EA] bg-[#F7F9FA] px-2 py-1 text-[12px] text-[#1F2A37]"
+            >
+              <option value="en">EN</option>
+              <option value="ta">TA</option>
+              <option value="hi">HI</option>
+            </select>
           </div>
         </div>
 
         {statusMsg && (
-          <div className="mt-4 rounded-xl border border-[#EFE0A8] bg-[#FBF0CC] p-3 text-xs text-[#664D03]">
+          <div className="mt-3 rounded-[10px] bg-[#FCF1D9] p-3 text-[12px] text-[#9A6B16]">
             {statusMsg}
-            {smsUri && (
-              <a href={smsUri} className="mt-2 block font-semibold underline">
-                Open SMS App with Prefilled Payload
-              </a>
-            )}
           </div>
         )}
 
         {phase === 'permission' && (
-          <div className="py-6 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCEBE0] text-[#3E7C78]">
-              <Activity className="h-7 w-7" />
-            </div>
-            <h1 className="mt-4 font-display text-xl font-bold text-[#2B3340]">
-              Enable Motion &amp; GPS Sensors
-            </h1>
-            <p className="mt-2 text-sm text-[#5B6575]">
-              GoldenMinute runs on-device crash detection and caches your last GPS fix locally.
-            </p>
+          <div className="py-8 text-center">
+            <Activity size={18} strokeWidth={1.5} className="mx-auto text-[#2F6F8F]" />
+            <h1 className="mt-3 text-[20px] font-semibold text-[#1F2A37]">Sensor access</h1>
+            <p className="mt-1 text-[13px] text-[#566170]">On-device crash detection.</p>
             <button
               type="button"
               onClick={requestPermissions}
-              className="mt-6 w-full rounded-xl bg-[#3E7C78] px-5 py-3 text-sm font-medium text-white hover:bg-[#336864]"
+              className="mt-6 min-h-[48px] w-full rounded-[10px] bg-[#2F6F8F] px-5 text-[14px] font-medium text-white hover:bg-[#25597A]"
             >
               {t.grant}
             </button>
@@ -310,167 +262,98 @@ export function PhoneDemoPage() {
 
         {phase === 'monitoring' && (
           <div className="mt-4 space-y-4">
-            <div className="flex items-center justify-between rounded-xl border border-[#C6DEC9] bg-[#DCEBE0] p-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#244E3D]">
-                  Status
-                </p>
-                <p className="mt-0.5 text-base font-bold text-[#2B3340]">{t.monitoring}</p>
-              </div>
-              <span className="h-3 w-3 rounded-full bg-[#3E7C78]" />
+            <div className="flex items-center justify-between rounded-[10px] bg-[#E1F2E8] px-4 py-3 text-[#3D8A5F]">
+              <span className="text-[14px] font-semibold">{t.monitoring}</span>
+              <span className="h-2.5 w-2.5 rounded-full bg-[#3D8A5F]" />
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 text-center">
-              <div className="rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] p-3">
-                <span className="text-[11px] text-[#5B6575]">Accel</span>
-                <p className="mt-1 text-base font-bold text-[#2B3340]">{accelG}g</p>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-[10px] bg-[#F7F9FA] p-3">
+                <span className="text-[12px] text-[#566170]">Accel</span>
+                <p className="text-[16px] font-semibold text-[#1F2A37]">{accelG}g</p>
               </div>
-              <div className="rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] p-3">
-                <span className="text-[11px] text-[#5B6575]">Gyro</span>
-                <p className="mt-1 text-base font-bold text-[#2B3340]">{gyro}°/s</p>
+              <div className="rounded-[10px] bg-[#F7F9FA] p-3">
+                <span className="text-[12px] text-[#566170]">Gyro</span>
+                <p className="text-[16px] font-semibold text-[#1F2A37]">{gyro}°/s</p>
               </div>
-              <div className="rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] p-3">
-                <span className="text-[11px] text-[#5B6575]">Speed</span>
-                <p className="mt-1 text-base font-bold text-[#2B3340]">{speed} km/h</p>
+              <div className="rounded-[10px] bg-[#F7F9FA] p-3">
+                <span className="text-[12px] text-[#566170]">Speed</span>
+                <p className="text-[16px] font-semibold text-[#1F2A37]">{speed}</p>
               </div>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] p-3.5">
-              <label className="block text-xs font-semibold text-[#2B3340]">
-                Replay Recorded Trace / Scenario
-              </label>
+            <div className="space-y-2.5">
               <select
                 value={selectedScenario}
                 onChange={(e) => setSelectedScenario(e.target.value)}
-                className="w-full rounded-lg border border-[#E7E2DA] bg-white px-3 py-2 text-xs text-[#2B3340]"
+                aria-label="Scenario"
+                className="min-h-[48px] w-full rounded-[10px] border border-[#DFE5EA] bg-[#F7F9FA] px-3 text-[13px] text-[#1F2A37]"
               >
                 {SCENARIOS.map((s) => (
                   <option key={s.id} value={s.id}>{s.label}</option>
                 ))}
               </select>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={runTraceScenario}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#ECC8C3] bg-[#F8E1DE] px-3 py-2.5 text-xs font-semibold text-[#7D2922]"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  Simulate / Replay
-                </button>
-                <button
-                  type="button"
-                  onClick={() => dispatchAlert(true)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D9D2EB] bg-[#E8E3F4] px-3 py-2.5 text-xs font-semibold text-[#3F3363]"
-                >
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                  SMS Gateway Test
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={runTraceScenario}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#2F6F8F] px-4 text-[14px] font-medium text-white hover:bg-[#25597A]"
+              >
+                <Play size={18} strokeWidth={1.5} />
+                Simulate crash
+              </button>
+              <button
+                type="button"
+                onClick={() => dispatchAlert(true)}
+                className="min-h-[48px] w-full rounded-[10px] border border-[#DFE5EA] bg-white px-4 text-[13px] font-medium text-[#1F2A37]"
+              >
+                SMS gateway test
+              </button>
             </div>
 
-            <div className="border-t border-[#E7E2DA] pt-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#2B3340]">
-                <HeartPulse className="h-4 w-4 text-[#3E7C78]" />
-                Medical ID (Local Only Until Confirmed Crash)
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+            <details className="rounded-[10px] border border-[#DFE5EA] p-3 text-[13px]">
+              <summary className="cursor-pointer font-medium text-[#1F2A37]">Medical ID</summary>
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <input
                   type="text"
                   value={medicalId.name}
                   onChange={(e) => setMedicalId({ ...medicalId, name: e.target.value })}
-                  placeholder="Full Name"
-                  className="rounded-lg border border-[#E7E2DA] bg-[#FAF8F5] px-3 py-2 text-[#2B3340]"
+                  placeholder="Name"
+                  className="rounded-[8px] border border-[#DFE5EA] bg-[#F7F9FA] px-2.5 py-2 text-[12px]"
                 />
                 <input
                   type="text"
                   value={medicalId.blood_group}
                   onChange={(e) => setMedicalId({ ...medicalId, blood_group: e.target.value })}
-                  placeholder="Blood Group"
-                  className="rounded-lg border border-[#E7E2DA] bg-[#FAF8F5] px-3 py-2 text-[#2B3340]"
-                />
-                <input
-                  type="text"
-                  value={medicalId.allergies}
-                  onChange={(e) => setMedicalId({ ...medicalId, allergies: e.target.value })}
-                  placeholder="Allergies"
-                  className="rounded-lg border border-[#E7E2DA] bg-[#FAF8F5] px-3 py-2 text-[#2B3340]"
-                />
-                <input
-                  type="text"
-                  value={medicalId.emergency_contact}
-                  onChange={(e) => setMedicalId({ ...medicalId, emergency_contact: e.target.value })}
-                  placeholder="Emergency Contact"
-                  className="rounded-lg border border-[#E7E2DA] bg-[#FAF8F5] px-3 py-2 text-[#2B3340]"
+                  placeholder="Blood"
+                  className="rounded-[8px] border border-[#DFE5EA] bg-[#F7F9FA] px-2.5 py-2 text-[12px]"
                 />
               </div>
-            </div>
-          </div>
-        )}
-
-        {phase === 'countdown' && (
-          <div className="py-6 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F8E1DE] text-[#7D2922]">
-              <AlertCircle className="h-8 w-8" />
-            </div>
-            <h2 className="mt-4 font-display text-2xl font-bold text-[#2B3340]">
-              {t.crash}
-            </h2>
-            <p className="mt-1 text-sm text-[#5B6575]">
-              Sending emergency alert via {offlineMode ? 'SMS Gateway' : 'Cellular Data (3s timeout)'} in
-            </p>
-            <p className="my-4 font-display text-5xl font-bold text-[#7D2922]">
-              {countdown}s
-            </p>
-            <button
-              type="button"
-              onClick={cancelCountdown}
-              disabled={sending}
-              className="w-full rounded-xl bg-[#2B3340] px-5 py-4 text-base font-semibold text-white hover:bg-[#1e242e]"
-            >
-              {t.cancel}
-            </button>
+            </details>
           </div>
         )}
 
         {phase === 'confirmed' && createdIncident && (
-          <div className="py-5 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#DCEBE0] text-[#3E7C78]">
-              <CheckCircle2 className="h-8 w-8" />
-            </div>
-            <h2 className="mt-4 font-display text-xl font-bold text-[#2B3340]">
-              Help Is On The Way
+          <div className="py-6 text-center">
+            <CheckCircle2 size={18} strokeWidth={1.5} className="mx-auto text-[#3D8A5F]" />
+            <h2 className="mt-3 text-[20px] font-semibold text-[#1F2A37]">
+              {createdIncident.id} · {createdIncident.channel}
             </h2>
-            <p className="mt-1 text-sm text-[#5B6575]">
-              Incident <span className="font-semibold text-[#2B3340]">{createdIncident.id}</span>{' '}
-              logged via {createdIncident.channel}.
+            <p className="mt-1 text-[13px] text-[#566170]">
+              {createdIncident.assigned_ambulance_id} · {createdIncident.eta_minutes} min
             </p>
-            <div className="mt-4 rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] p-3.5 text-left text-xs space-y-1.5">
-              <p>
-                <span className="text-[#5B6575]">Assigned Unit:</span>{' '}
-                <span className="font-semibold text-[#2B3340]">
-                  {createdIncident.assigned_ambulance_id || 'Dispatching'}
-                </span>
-              </p>
-              <p>
-                <span className="text-[#5B6575]">Estimated ETA:</span>{' '}
-                <span className="font-semibold text-[#2B3340]">
-                  {createdIncident.eta_minutes} minutes
-                </span>
-              </p>
-            </div>
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-5 flex gap-2">
               <Link
                 to="/dashboard"
-                className="flex-1 rounded-xl bg-[#3E7C78] px-4 py-2.5 text-xs font-medium text-white"
+                className="flex min-h-[48px] flex-1 items-center justify-center rounded-[10px] bg-[#2F6F8F] text-[13px] font-medium text-white"
               >
-                View on Dashboard
+                Dashboard
               </Link>
               <button
                 type="button"
                 onClick={() => setPhase('monitoring')}
-                className="flex-1 rounded-xl border border-[#E7E2DA] bg-white px-4 py-2.5 text-xs font-medium text-[#2B3340]"
+                className="min-h-[48px] flex-1 rounded-[10px] border border-[#DFE5EA] text-[13px] font-medium text-[#1F2A37]"
               >
-                Reset Sensor
+                Reset
               </button>
             </div>
           </div>
