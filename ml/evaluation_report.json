@@ -1,0 +1,17 @@
+{
+  "dataset": "Synthetic physical-range traces (1200 samples, 75/25 split)",
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "roc_auc": 1.0,
+  "confusion_matrix": {
+    "tn": 150,
+    "fp": 0,
+    "fn": 0,
+    "tp": 150
+  },
+  "hard_negatives_total": 100,
+  "hard_negatives_false_positives": 0,
+  "hard_negatives_pass_rate": 1.0,
+  "validation_note": "Data is synthetic. Before field deployment, collect 500+ hours of naturalistic Indian highway driving and controlled sled/drop tests to recalibrate thresholds."
+}

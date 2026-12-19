@@ -1,0 +1,28 @@
+{
+  "features": [
+    "peak_g",
+    "gyro_deg_s",
+    "speed_before_kmh",
+    "speed_drop_kmh"
+  ],
+  "mean": [
+    5.538693812437351,
+    202.28078490924833,
+    64.77373869801359,
+    35.42767165090897
+  ],
+  "scale": [
+    4.084102700189149,
+    151.59033546061968,
+    30.44234286401898,
+    32.00143880825744
+  ],
+  "coef": [
+    3.124247925498057,
+    2.5505152579236774,
+    0.8192263777184967,
+    2.9815337033472007
+  ],
+  "intercept": 2.015536680615724,
+  "note": "Trained on synthetic physical-range data; validate with real highway traces before production."
+}
