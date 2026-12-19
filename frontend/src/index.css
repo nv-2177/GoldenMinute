@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #FAF8F5;
+    color: #5B6575;
+  }
+
+  h1, h2, .font-display {
+    font-family: 'Source Serif 4', Georgia, serif;
+    color: #2B3340;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #3E7C78;
+    outline-offset: 2px;
+  }
+}
+
+.leaflet-container {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #F4F1EC;
+}

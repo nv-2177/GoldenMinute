@@ -1,0 +1,9 @@
+{
+  "name": "GoldenMinute Crash Sensor",
+  "short_name": "GoldenMinute",
+  "start_url": "/phone",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#3E7C78",
+  "description": "Automatic crash detection and emergency response for Tamil Nadu highways."
+}
