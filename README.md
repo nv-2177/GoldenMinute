@@ -1,36 +1,72 @@
 # GoldenMinute
 
-Emergency crash response platform consisting of a responder dashboard, phone-side crash detection PWA, bystander first-aid view, simulation & analytics, and admin data management.
+Emergency crash response platform for Indian highways: cuts impact-to-dispatch time to under 60 seconds, even with weak or no mobile data, and routes victims to trauma-capable hospitals.
 
 ## Architecture
 
-- **Backend**: FastAPI, SQLite, WebSockets, scikit-learn crash classifier, weighted hospital & ambulance dispatch engine.
-- **Frontend**: React, Vite, TypeScript, Tailwind CSS, React-Leaflet (OpenStreetMap), Recharts, Lucide icons.
-- **Geography**: Seeded with realistic ambulance bases, trauma hospitals, and highway incidents along the **NH-48 / NH-44 Chennai–Vellore–Krishnagiri** national highway corridor in Tamil Nadu.
+```
+Phone PWA (React + TS + on-device ML)
+   ├── Data (POST /alert, 3s timeout)
+   └── SMS Fallback (sms: link / POST /sms-webhook)
+          │
+          ▼
+FastAPI + SQLite + WebSocket (/live)
+   ├── 60s device_id deduplication
+   ├── Nearest available ambulance (road factor 1.25x) + 20s auto-escalation
+   └── Trauma-gated hospital scoring (Level I–IV vs none)
+          │
+          ▼
+Responder Dashboard (React-Leaflet + Recharts)
+```
 
 ## Quick Start
 
-### 1. Backend
-
+### One-Command (Docker Compose)
 ```bash
-cd backend
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
-# source .venv/bin/activate
-
-pip install -r requirements.txt
-python seed.py
-uvicorn main:app --reload --port 8000
+docker compose up --build
+```
+Or with `make`:
+```bash
+make dev
+make seed
+make test
+make simulate
 ```
 
-### 2. Frontend
+### Local Development
+1. **Backend**:
+   ```bash
+   cd backend
+   .\.venv\Scripts\python.exe seed.py
+   .\.venv\Scripts\uvicorn.exe main:app --reload --port 8000
+   ```
+2. **Frontend**:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
+### HTTPS Tunnel for Real Phone Testing
+DeviceMotion and GPS APIs require HTTPS on mobile browsers. Expose the frontend with Cloudflare Tunnel or ngrok:
 ```bash
-cd frontend
-npm install
-npm run dev
+npx cloudflared tunnel --url http://localhost:5173
 ```
 
-Open `http://localhost:5173` in your browser.
+## Replacing Seed Data with Real Data
+The 30 ambulances and 15 hospitals in `backend/seed.py` are seeded along **NH-48 (Chennai–Vellore–Krishnagiri)**. For production, replace `seed.py` with live feeds from:
+- **108 GVK EMRI / Tamil Nadu Health Systems Project** for real-time ambulance GPS & availability.
+- **National Health Authority (ABDM) Health Facility Registry** & state trauma registries for hospital bed counts, blood bank stock, and trauma levels.
+
+## What Is Real vs. Simulated
+| Component | Status | Notes |
+|---|---|---|
+| FastAPI backend, SQLite, WebSockets (`/live`) | Real | Full working API, 60s dedup, 20s escalation |
+| Trauma-gated hospital & ambulance dispatch | Real | Configurable weights + road-factor ETA |
+| Phone PWA, offline queue, SMS fallback | Real | Works in browser; `sms:` URI opens native SMS app |
+| Crash detection ML model (`ml/`) | Synthetic | Trained on physical-range synthetic traces; needs field validation |
+| 1,000-crash Monte Carlo (`simulation/`) | Simulated | Modeled baseline vs GoldenMinute comparison |
+
+## Limitations & References
+- Synthetic crash traces must be validated against naturalistic Indian highway driving data before field deployment.
+- Mortality reduction (12%–18% range) is a conservative modeled estimate based on MoRTH *Road Accidents in India* and published EMS response-time literature (Blackwell & Kaufman, *Acad Emerg Med*; WHO *Prehospital Trauma Care Systems*).
