@@ -186,7 +186,7 @@ async def lifespan(app: FastAPI):
     task.cancel()
 
 
-app = FastAPI(title="GoldenMinute API", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="CareRoute API", version="2.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -608,23 +608,23 @@ def run_simulation(count: int = 200) -> dict[str, Any]:
         "crashes_simulated": int(count * 0.75),
         "non_crash_events": count - int(count * 0.75),
         "baseline_median_dispatch_sec": base_median,
-        "goldenminute_median_dispatch_sec": gm_median,
+        "careroute_median_dispatch_sec": gm_median,
         "baseline_wrong_hospital_pct": round((baseline_wrong_transfers / max(int(count * 0.75), 1)) * 100, 1),
-        "goldenminute_wrong_hospital_pct": round((gm_wrong_transfers / max(int(count * 0.75), 1)) * 100, 1),
+        "careroute_wrong_hospital_pct": round((gm_wrong_transfers / max(int(count * 0.75), 1)) * 100, 1),
         "precision": round(tp / max(tp + fp, 1), 3),
         "recall": round(tp / max(tp + fn, 1), 3),
         "confusion_matrix": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
         "dispatch_comparison": [
             {"stage": "Manual 108 Call", "seconds": base_median},
-            {"stage": "GoldenMinute Auto", "seconds": gm_median},
+            {"stage": "CareRoute Auto", "seconds": gm_median},
         ],
         "transfer_comparison": [
             {"system": "Manual Nearest-Hospital", "wrong_pct": round((baseline_wrong_transfers / max(int(count * 0.75), 1)) * 100, 1)},
-            {"system": "GoldenMinute Weighted", "wrong_pct": round((gm_wrong_transfers / max(int(count * 0.75), 1)) * 100, 1)},
+            {"system": "CareRoute Weighted", "wrong_pct": round((gm_wrong_transfers / max(int(count * 0.75), 1)) * 100, 1)},
         ],
         "assumptions": [
             "Baseline manual call assumes 6–14 minutes for bystander discovery, 108 call routing, and verbal location description.",
-            "GoldenMinute assumes automated sensor detection, 10s cancel window, and 20s ambulance acceptance SLA.",
+            "CareRoute assumes automated sensor detection, 10s cancel window, and 20s ambulance acceptance SLA.",
             "Wrong-hospital transfer in baseline reflects nearest-facility routing without trauma-level, bed, or blood-bank checks.",
         ],
     }

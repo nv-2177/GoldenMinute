@@ -23,7 +23,7 @@ export function Navbar() {
           <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#E3EFF6] text-[#2F6F8F]">
             <Activity size={18} strokeWidth={1.5} />
           </span>
-          <span className="text-[16px] font-semibold tracking-tight">GoldenMinute</span>
+          <span className="text-[16px] font-semibold tracking-tight">CareRoute</span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">

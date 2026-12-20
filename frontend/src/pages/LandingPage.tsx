@@ -90,7 +90,7 @@ export function LandingPage() {
       {/* 4. Footer */}
       <footer className="border-t border-[#DFE5EA] bg-white py-5">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 text-[13px] text-[#566170]">
-          <span className="font-medium text-[#1F2A37]">GoldenMinute · NH-48 Tamil Nadu</span>
+          <span className="font-medium text-[#1F2A37]">CareRoute · NH-48 Tamil Nadu</span>
           <div className="flex gap-5">
             <Link to="/dashboard" className="hover:text-[#1F2A37]">Dashboard</Link>
             <Link to="/phone" className="hover:text-[#1F2A37]">Phone</Link>

@@ -3,7 +3,7 @@ set -e
 
 API_URL="${API_URL:-http://localhost:8000}"
 
-echo "1. Resetting GoldenMinute database..."
+echo "1. Resetting CareRoute database..."
 curl -s -X POST "$API_URL/reset" | cat
 echo ""
 

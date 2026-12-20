@@ -81,9 +81,9 @@ export interface SimulationResult {
   crashes_simulated: number;
   non_crash_events: number;
   baseline_median_dispatch_sec: number;
-  goldenminute_median_dispatch_sec: number;
+  careroute_median_dispatch_sec: number;
   baseline_wrong_hospital_pct: number;
-  goldenminute_wrong_hospital_pct: number;
+  careroute_wrong_hospital_pct: number;
   precision: number;
   recall: number;
   confusion_matrix: {

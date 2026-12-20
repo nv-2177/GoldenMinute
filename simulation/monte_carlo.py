@@ -1,6 +1,6 @@
 """
 Monte Carlo simulation of 1,000 highway crashes on NH-48 Tamil Nadu.
-Compares Baseline manual 108 call vs GoldenMinute automated Data/SMS dispatch.
+Compares Baseline manual 108 call vs CareRoute automated Data/SMS dispatch.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def run_monte_carlo(n_crashes: int = 1000, base_delay_scale: float = 1.0, seed: 
         if rng.random() > 0.28:
             base_trauma_ok += 1
 
-        # GoldenMinute: 10s cancel + Data (2s) or SMS (8s) + 20s SLA (or +20s if escalated)
+        # CareRoute: 10s cancel + Data (2s) or SMS (8s) + 20s SLA (or +20s if escalated)
         g_delay = 10.0 + (2.0 if has_data else 8.0) + (32.0 if amb_busy else 14.0)
         gm_dispatch_sec.append(g_delay)
         gm_hosp_min.append((g_delay / 60.0) + rng.uniform(12.0, 24.0))

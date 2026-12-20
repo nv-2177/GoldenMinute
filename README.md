@@ -1,8 +1,8 @@
-# GoldenMinute
+# CareRoute
 
 **From impact to the right ambulance in under 60 seconds.**
 
-GoldenMinute is an emergency crash response platform built for Indian national highways. It turns a commuter's smartphone into an automatic crash sensor, delivers alerts over cellular data or SMS (for dead zones), dispatches the nearest available 108 ambulance with a 20-second acceptance SLA, and routes victims to a **trauma-capable** hospital instead of the nearest clinic.
+CareRoute is an emergency crash response platform built for Indian national highways. It turns a commuter's smartphone into an automatic crash sensor, delivers alerts over cellular data or SMS (for dead zones), dispatches the nearest available 108 ambulance with a 20-second acceptance SLA, and routes victims to a **trauma-capable** hospital instead of the nearest clinic.
 
 ---
 
@@ -184,7 +184,7 @@ locust -f scripts/locustfile.py --host=http://localhost:8000
 | Phone PWA, offline queue, `sms:` fallback | **Real** | Works in browser; `sms:` opens native SMS app |
 | OpenStreetMap live map | **Real** | Free OSM tiles, no API key required |
 | Crash detection ML model (`ml/`) | **Synthetic** | Trained on physical-range synthetic traces; needs field validation |
-| 1,000-crash Monte Carlo (`simulation/`) | **Simulated** | Modeled baseline vs. GoldenMinute comparison |
+| 1,000-crash Monte Carlo (`simulation/`) | **Simulated** | Modeled baseline vs. CareRoute comparison |
 
 ---
 
@@ -208,7 +208,7 @@ To move from the NH-48 seed dataset (`backend/seed.py`) to live production data:
 ## 10. Project Structure
 
 ```text
-GoldenMinute/
+CareRoute/
 ├── backend/        # FastAPI app, SQLite DB, dispatch engine, seed, pytest suite, Dockerfile
 ├── frontend/       # React + Vite + TypeScript + Tailwind + Leaflet PWA, Dockerfile
 ├── ml/             # Synthetic data generator, trainer, evaluator, exported JSON weights

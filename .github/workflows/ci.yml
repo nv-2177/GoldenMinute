@@ -1,4 +1,4 @@
-name: GoldenMinute CI
+name: CareRoute CI
 
 on:
   push:

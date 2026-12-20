@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "goldenminute.db"
+DB_PATH = Path(__file__).parent / "careroute.db"
 
 
 def get_connection() -> sqlite3.Connection:

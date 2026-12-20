@@ -9,9 +9,9 @@ const problemStats = [
 
 const dispatchChart = [
   { name: 'Baseline Median', sec: 566 },
-  { name: 'GoldenMinute Median', sec: 26 },
+  { name: 'CareRoute Median', sec: 26 },
   { name: 'Baseline P90', sec: 851 },
-  { name: 'GoldenMinute P90', sec: 44 },
+  { name: 'CareRoute P90', sec: 44 },
 ];
 
 export function ImpactPage() {

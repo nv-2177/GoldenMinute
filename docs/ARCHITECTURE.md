@@ -1,4 +1,4 @@
-# GoldenMinute Architecture
+# CareRoute Architecture
 
 ```
 [Phone PWA (React + TS)]

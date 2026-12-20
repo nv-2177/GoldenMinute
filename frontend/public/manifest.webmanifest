@@ -1,6 +1,6 @@
 {
-  "name": "GoldenMinute Crash Sensor",
-  "short_name": "GoldenMinute",
+  "name": "CareRoute Crash Sensor",
+  "short_name": "CareRoute",
   "start_url": "/phone",
   "display": "standalone",
   "background_color": "#FAF8F5",

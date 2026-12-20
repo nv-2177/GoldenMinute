@@ -48,12 +48,12 @@ export function SimulationPage() {
               <p className="mt-1 text-[13px] text-[#566170]">Baseline median dispatch</p>
             </div>
             <div className="rounded-[10px] border border-[#DFE5EA] bg-white p-5">
-              <p className="text-[32px] font-semibold text-[#3D8A5F]">{data.goldenminute_median_dispatch_sec}s</p>
-              <p className="mt-1 text-[13px] text-[#566170]">GoldenMinute median</p>
+              <p className="text-[32px] font-semibold text-[#3D8A5F]">{data.careroute_median_dispatch_sec}s</p>
+              <p className="mt-1 text-[13px] text-[#566170]">CareRoute median</p>
             </div>
             <div className="rounded-[10px] border border-[#DFE5EA] bg-white p-5">
               <p className="text-[32px] font-semibold text-[#1F2A37]">
-                {data.baseline_wrong_hospital_pct}% → {data.goldenminute_wrong_hospital_pct}%
+                {data.baseline_wrong_hospital_pct}% → {data.careroute_wrong_hospital_pct}%
               </p>
               <p className="mt-1 text-[13px] text-[#566170]">Wrong-hospital transfers</p>
             </div>
